@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Route Tracking with Google Maps API</title>
+<style>
+#map {
+height: 500px;
+width: 100%;
+margin: 0 auto;
+}
+body {
+font-family: Arial, sans-serif;
+text-align: center;
+}
+/* controls removed */
+</style>
+</head>
+<body>
+<h1>Route Tracking Map</h1>
+<div id="map"></div>
+
+<script async
+src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDC7jJfgpwDI4SU8CmxD3OUsgIJ_OXpnl8&callback=initMap">
+</script>
+
+<script>
+let map, directionsService, directionsRenderer;
+let currentLocation;
+let destinationMarker; // marker for the clicked or selected destination
+
+function initMap() {
+// Initialize map
+map = new google.maps.Map(document.getElementById("map"), {
+zoom: 12,
+center: { lat: 7.1907, lng: 125.4553 } // Default center
+});
+
+directionsService = new google.maps.DirectionsService();
+directionsRenderer = new google.maps.DirectionsRenderer();
+directionsRenderer.setMap(map);
+
+// click handler to set destination dynamically
+map.addListener('click', (event) => {
+  const destLatLng = event.latLng;
+  // place or move destination marker
+  if (destinationMarker) {
+    destinationMarker.setPosition(destLatLng);
+  } else {
+    destinationMarker = new google.maps.Marker({
+      position: destLatLng,
+      map: map,
+      title: "Destination"
+    });
+  }
+  calculateRoute(destLatLng);
+});
+
+// Get current location
+if (navigator.geolocation) {
+navigator.geolocation.getCurrentPosition(
+(position) => {
+currentLocation = {
+lat: position.coords.latitude,
+lng: position.coords.longitude
+};
+map.setCenter(currentLocation);
+new google.maps.Marker({
+position: currentLocation,
+map: map,
+title: "Your Current Location"
+});
+},
+() => {
+alert("Unable to access your location. Default map center used.");
+}
+);
+} else {
+alert("Geolocation is not supported by this browser.");
+}
+}
+
+function calculateRoute(destLatLng) {
+  if (!destLatLng) {
+    // no destination means nothing to do
+    alert("Please click on the map to select a destination.");
+    return;
+  }
+  const destination = { lat: destLatLng.lat(), lng: destLatLng.lng() };
+
+  if (!currentLocation) {
+    alert("Current location not available.");
+    return;
+  }
+
+  const request = {
+    origin: currentLocation,
+    destination: destination,
+    travelMode: google.maps.TravelMode.DRIVING
+  };
+
+  directionsService.route(request, (result, status) => {
+    if (status === "OK") {
+      directionsRenderer.setDirections(result);
+    } else {
+      alert("Could not calculate route: " + status);
+    }
+  });
+}
+</script>
+</body>
+</html>
